@@ -1,0 +1,10 @@
+# Local configuration and secrets
+.env
+projects.yaml
+
+# Local state
+*.db
+*.db-shm
+*.db-wal
+/bin/
+/houston
