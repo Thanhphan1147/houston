@@ -38,12 +38,17 @@ fn run<I: Iterator<Item = String>>(args: I) -> Result<(), String> {
                 return Ok(());
             }
             "-c" | "--config" => {
-                let value = args
-                    .next()
-                    .ok_or_else(|| format!("option {arg} requires a path"))?;
+                let value = match args.peek() {
+                    Some(value) if !value.starts_with('-') => value.clone(),
+                    _ => return Err(format!("option {arg} requires a path")),
+                };
+                args.next();
                 config_path = Some(PathBuf::from(value));
             }
-            other => match other.strip_prefix("--config=") {
+            other => match other
+                .strip_prefix("--config=")
+                .or_else(|| other.strip_prefix("-c="))
+            {
                 Some(value) if !value.is_empty() => config_path = Some(PathBuf::from(value)),
                 Some(_) => return Err("option --config requires a path".to_string()),
                 None => return Err(format!("unexpected argument {other:?}\n\n{USAGE}")),

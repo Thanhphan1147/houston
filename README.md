@@ -10,6 +10,7 @@ configured projects.
 
 ```sh
 cargo run -- --config projects.yaml     # or: cargo run (defaults to projects.yaml)
+cargo run -- --config=projects.yaml     # also: -c PATH, -c=PATH
 cargo run -- --help
 ```
 

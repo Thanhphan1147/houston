@@ -157,7 +157,52 @@ fn bad_arguments_and_bad_yaml_fail() {
     assert!(!output.status.success());
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert!(stderr.contains("parse"), "stderr: {stderr}");
+    assert!(
+        stderr.contains(path.to_str().unwrap()),
+        "parse error must name the file: {stderr}"
+    );
     assert!(stderr.contains("jiraLabel"), "stderr: {stderr}");
+
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn config_equals_forms_and_option_like_value() {
+    let dir = temp_dir("config-equals");
+    let config_path = dir.join("projects.yaml");
+    fs::write(&config_path, SAMPLE).unwrap();
+
+    for arg in [
+        format!("--config={}", config_path.display()),
+        format!("-c={}", config_path.display()),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_houston"))
+            .arg(&arg)
+            .output()
+            .expect("run houston");
+        assert!(
+            output.status.success(),
+            "{arg} stderr: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            String::from_utf8(output.stdout)
+                .unwrap()
+                .contains("2 project(s) from")
+        );
+    }
+
+    let output = Command::new(env!("CARGO_BIN_EXE_houston"))
+        .args(["--config", "--help"])
+        .output()
+        .expect("run houston");
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty(), "--help must not be swallowed");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        stderr.contains("option --config requires a path"),
+        "stderr: {stderr}"
+    );
 
     fs::remove_dir_all(&dir).unwrap();
 }
