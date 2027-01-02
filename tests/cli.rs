@@ -204,5 +204,16 @@ fn config_equals_forms_and_option_like_value() {
         "stderr: {stderr}"
     );
 
+    let output = Command::new(env!("CARGO_BIN_EXE_houston"))
+        .args(["-c="])
+        .output()
+        .expect("run houston");
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8(output.stderr)
+            .unwrap()
+            .contains("option -c= requires a path")
+    );
+
     fs::remove_dir_all(&dir).unwrap();
 }

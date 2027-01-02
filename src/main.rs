@@ -8,7 +8,7 @@ usage: houston [--config <PATH>]
 Load the Houston project configuration and print the configured projects.
 
 options:
-  -c, --config <PATH>  path to projects.yaml (default: projects.yaml)
+  -c, --config <PATH>  path to projects.yaml (also --config=<PATH>; default: projects.yaml)
   -h, --help           show this help
   -V, --version        show the version
 ";
@@ -50,7 +50,7 @@ fn run<I: Iterator<Item = String>>(args: I) -> Result<(), String> {
                 .or_else(|| other.strip_prefix("-c="))
             {
                 Some(value) if !value.is_empty() => config_path = Some(PathBuf::from(value)),
-                Some(_) => return Err("option --config requires a path".to_string()),
+                Some(_) => return Err(format!("option {other} requires a path")),
                 None => return Err(format!("unexpected argument {other:?}\n\n{USAGE}")),
             },
         }
