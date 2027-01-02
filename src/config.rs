@@ -92,25 +92,15 @@ impl Config {
 mod tests {
     use super::*;
 
-    fn project_yaml(id: &str) -> String {
+    fn yaml(id: &str) -> String {
         format!(
-            "- id: {id}\n  name: Project {id}\n  type: charm\n  repo: https://example.com/{id}\n  localDir: ~/src/{id}\n  jiraComponent: Comp\n  jiraLabels: [houston]\n"
-        )
-    }
-
-    fn projects_yaml(id: &str) -> String {
-        format!(
-            "projects:\n{}",
-            project_yaml(id)
-                .lines()
-                .map(|line| format!("  {line}\n"))
-                .collect::<String>()
+            "projects:\n  - id: {id}\n    name: Project {id}\n    type: charm\n    repo: https://example.com/{id}\n    localDir: ~/src/{id}\n    jiraComponent: Comp\n    jiraLabels: [houston]\n"
         )
     }
 
     #[test]
     fn parses_projects_and_defaults() {
-        let config = Config::parse(&projects_yaml("p1")).expect("parse");
+        let config = Config::parse(&yaml("p1")).expect("parse");
         assert_eq!(config.projects.len(), 1);
         let p = &config.projects[0];
         assert_eq!(p.id, "p1");
@@ -122,9 +112,9 @@ mod tests {
         assert_eq!(p.jira_labels, vec!["houston"]);
         assert_eq!(p.base_ref, "main");
         assert!(p.maintained_branches.is_empty());
-        assert_eq!(p.worktrees_dir, None);
-        assert_eq!(p.deployment_repo, None);
-        assert_eq!(p.deployment_path, None);
+        assert!(
+            p.worktrees_dir.is_none() && p.deployment_repo.is_none() && p.deployment_path.is_none()
+        );
     }
 
     #[test]
@@ -150,28 +140,19 @@ projects:
         assert_eq!(p.jira_labels, vec!["houston", "automation"]);
         assert_eq!(p.base_ref, "2.8");
         assert_eq!(p.maintained_branches, vec!["2.8", "2.9"]);
-        assert_eq!(
-            p.worktrees_dir.as_deref(),
-            Some("/src/haproxy-operator/.worktrees")
-        );
-        assert_eq!(
-            p.deployment_repo.as_deref(),
-            Some("https://github.com/canonical/deployments")
-        );
-        assert_eq!(
-            p.deployment_path.as_deref(),
-            Some("deployments/haproxy/staging")
-        );
+        let dir = p.worktrees_dir.as_deref();
+        let repo = p.deployment_repo.as_deref();
+        let path = p.deployment_path.as_deref();
+        assert_eq!(dir, Some("/src/haproxy-operator/.worktrees"));
+        assert_eq!(repo, Some("https://github.com/canonical/deployments"));
+        assert_eq!(path, Some("deployments/haproxy/staging"));
     }
 
     #[test]
     fn rejects_unknown_fields() {
-        let yaml = projects_yaml("p1").replace("jiraLabels:", "jiraLabel:");
+        let yaml = yaml("p1").replace("jiraLabels:", "jiraLabel:");
         let err = Config::parse(&yaml).expect_err("unknown field should fail");
-        assert!(
-            err.to_string().contains("jiraLabel"),
-            "unexpected error: {err}"
-        );
+        assert!(err.to_string().contains("jiraLabel"), "unexpected: {err}");
     }
 
     #[test]

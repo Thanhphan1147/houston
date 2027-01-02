@@ -1,7 +1,5 @@
 # Houston project configuration.
-#
 # Copy to projects.yaml (gitignored) and adjust for this host.
-# Each entry mirrors the Project box of the Houston Project & Task model.
 projects:
   - id: haproxy-operator
     name: HAProxy Operator
@@ -10,43 +8,3 @@ projects:
     localDir: ~/Canonical/haproxy-operator
     jiraComponent: HAProxy
     jiraLabels: [houston]
-    baseRef: main
-    maintainedBranches: [main]
-    worktreesDir: ~/Canonical/haproxy-operator/.worktrees
-    deploymentRepo: https://github.com/canonical/platform-engineering-deployments
-    deploymentPath: deployments/haproxy/ps7/staging
-
-  - id: github-runner-operators
-    name: GitHub Runner Operators
-    type: charm
-    repo: https://github.com/canonical/github-runner-operators
-    localDir: ~/Canonical/github-runner-operators
-    jiraComponent: GitHub runner
-    jiraLabels: [houston]
-    baseRef: main
-    maintainedBranches: [main]
-    worktreesDir: ~/Canonical/github-runner-operators/.worktrees
-    deploymentRepo: https://github.com/canonical/platform-engineering-deployments
-    deploymentPath: deployments/github-runner/ps7/staging-k8s
-
-  - id: content-cache-operator
-    name: Content Cache Operator
-    type: charm
-    repo: https://github.com/canonical/content-cache-operator
-    localDir: ~/Canonical/content-cache-operator
-    jiraComponent: Content cache
-    jiraLabels: [houston]
-    baseRef: main
-    maintainedBranches: [main]
-    worktreesDir: ~/Canonical/content-cache-operator/.worktrees
-
-  - id: ingress-configurator-operator
-    name: Ingress Configurator Operator
-    type: charm
-    repo: https://github.com/canonical/ingress-configurator-operator
-    localDir: ~/Canonical/ingress-configurator-operator
-    jiraComponent: Ingress Configurator
-    jiraLabels: [houston]
-    baseRef: main
-    maintainedBranches: [main]
-    worktreesDir: ~/Canonical/ingress-configurator-operator/.worktrees

@@ -1,6 +1,5 @@
 use houston::config::Config;
-use houston::report::render;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
@@ -54,6 +53,21 @@ fn run<I: Iterator<Item = String>>(args: I) -> Result<(), String> {
 
     let path = config_path.unwrap_or_else(|| PathBuf::from("projects.yaml"));
     let config = Config::load(&path).map_err(|err| err.to_string())?;
-    print!("{}", render(&config.projects, &path));
+    print_projects(&config, &path);
     Ok(())
+}
+
+fn print_projects(config: &Config, path: &Path) {
+    if config.projects.is_empty() {
+        println!("no projects configured in {}", path.display());
+        return;
+    }
+    println!(
+        "{} project(s) from {}",
+        config.projects.len(),
+        path.display()
+    );
+    for p in &config.projects {
+        println!("  - {} — {} ({}) {}", p.id, p.name, p.kind, p.repo);
+    }
 }

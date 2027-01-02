@@ -48,20 +48,17 @@ fn prints_projects_from_config_flag() {
     let stdout = String::from_utf8(output.stdout).unwrap();
     for expected in [
         "2 project(s) from",
-        "haproxy-operator — HAProxy Operator (charm)",
-        "  repo: https://github.com/canonical/haproxy-operator",
-        "  localDir: ~/Canonical/haproxy-operator",
-        "  jira: component \"HAProxy\", labels [houston]",
-        "  baseRef: main",
-        "ingress-configurator-operator — Ingress Configurator Operator (snap)",
-        "  baseRef: 2.0",
+        "  - haproxy-operator — HAProxy Operator (charm) https://github.com/canonical/haproxy-operator",
+        "  - ingress-configurator-operator — Ingress Configurator Operator (snap) https://github.com/canonical/ingress-configurator-operator",
     ] {
         assert!(
             stdout.contains(expected),
             "missing {expected:?} in:\n{stdout}"
         );
     }
-    // Optional fields that are not configured are not printed.
+    // The minimal CLI print does not expand optional or per-field details.
+    assert!(!stdout.contains("  repo:"));
+    assert!(!stdout.contains("  baseRef:"));
     assert!(!stdout.contains("deployment:"));
     assert!(!stdout.contains("worktreesDir:"));
 
