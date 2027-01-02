@@ -1,0 +1,10 @@
+# Houston project configuration.
+# Copy to projects.yaml (gitignored) and adjust for this host.
+projects:
+  - id: haproxy-operator
+    name: HAProxy Operator
+    type: charm
+    repo: https://github.com/canonical/haproxy-operator
+    localDir: ~/Canonical/haproxy-operator
+    jiraComponent: HAProxy
+    jiraLabels: [houston]

@@ -1,0 +1,169 @@
+use serde::Deserialize;
+use std::fs;
+use std::path::{Path, PathBuf};
+use thiserror::Error;
+
+/// The contents of projects.yaml.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    pub projects: Vec<Project>,
+}
+
+/// One project entry. The fields mirror the Project box of the Houston
+/// Project & Task model.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Project {
+    /// Project slug, e.g. haproxy-operator.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Artifact kind: charm or snap.
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// GitHub repository URL.
+    pub repo: String,
+    /// Local checkout path.
+    pub local_dir: String,
+    /// Jira component filter.
+    pub jira_component: String,
+    /// Jira labels filter: all must match.
+    #[serde(default)]
+    pub jira_labels: Vec<String>,
+    /// Base branch (default: main).
+    #[serde(default = "default_base_ref")]
+    pub base_ref: String,
+    /// Branches kept in sync.
+    #[serde(default)]
+    pub maintained_branches: Vec<String>,
+    /// Worktree root path.
+    #[serde(default)]
+    pub worktrees_dir: Option<String>,
+    /// Deployment repository URL.
+    #[serde(default)]
+    pub deployment_repo: Option<String>,
+    /// Staging path inside the deployment repository.
+    #[serde(default)]
+    pub deployment_path: Option<String>,
+}
+
+fn default_base_ref() -> String {
+    "main".to_string()
+}
+
+/// Errors returned when loading projects.yaml.
+#[derive(Debug, Error)]
+pub enum Error {
+    #[error("read {path}: {source}")]
+    Read {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("parse {path}: {source}")]
+    Parse {
+        path: PathBuf,
+        #[source]
+        source: serde_yaml_ng::Error,
+    },
+}
+
+impl Config {
+    /// Reads and parses a projects.yaml file.
+    pub fn load(path: &Path) -> Result<Self, Error> {
+        let text = fs::read_to_string(path).map_err(|source| Error::Read {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        Self::parse(&text).map_err(|source| Error::Parse {
+            path: path.to_path_buf(),
+            source,
+        })
+    }
+
+    /// Parses the YAML text of a projects.yaml file.
+    pub fn parse(text: &str) -> Result<Self, serde_yaml_ng::Error> {
+        serde_yaml_ng::from_str(text)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn yaml(id: &str) -> String {
+        format!(
+            "projects:\n  - id: {id}\n    name: Project {id}\n    type: charm\n    repo: https://example.com/{id}\n    localDir: ~/src/{id}\n    jiraComponent: Comp\n    jiraLabels: [houston]\n"
+        )
+    }
+
+    #[test]
+    fn parses_projects_and_defaults() {
+        let config = Config::parse(&yaml("p1")).expect("parse");
+        assert_eq!(config.projects.len(), 1);
+        let p = &config.projects[0];
+        assert_eq!(p.id, "p1");
+        assert_eq!(p.name, "Project p1");
+        assert_eq!(p.kind, "charm");
+        assert_eq!(p.repo, "https://example.com/p1");
+        assert_eq!(p.local_dir, "~/src/p1");
+        assert_eq!(p.jira_component, "Comp");
+        assert_eq!(p.jira_labels, vec!["houston"]);
+        assert_eq!(p.base_ref, "main");
+        assert!(p.maintained_branches.is_empty());
+        assert!(
+            p.worktrees_dir.is_none() && p.deployment_repo.is_none() && p.deployment_path.is_none()
+        );
+    }
+
+    #[test]
+    fn parses_all_fields() {
+        let yaml = r#"
+projects:
+  - id: haproxy-operator
+    name: HAProxy Operator
+    type: snap
+    repo: https://github.com/canonical/haproxy-operator
+    localDir: /src/haproxy-operator
+    jiraComponent: HAProxy
+    jiraLabels: [houston, automation]
+    baseRef: 2.8
+    maintainedBranches: [2.8, 2.9]
+    worktreesDir: /src/haproxy-operator/.worktrees
+    deploymentRepo: https://github.com/canonical/deployments
+    deploymentPath: deployments/haproxy/staging
+"#;
+        let config = Config::parse(yaml).expect("parse");
+        let p = &config.projects[0];
+        assert_eq!(p.kind, "snap");
+        assert_eq!(p.jira_labels, vec!["houston", "automation"]);
+        assert_eq!(p.base_ref, "2.8");
+        assert_eq!(p.maintained_branches, vec!["2.8", "2.9"]);
+        let dir = p.worktrees_dir.as_deref();
+        let repo = p.deployment_repo.as_deref();
+        let path = p.deployment_path.as_deref();
+        assert_eq!(dir, Some("/src/haproxy-operator/.worktrees"));
+        assert_eq!(repo, Some("https://github.com/canonical/deployments"));
+        assert_eq!(path, Some("deployments/haproxy/staging"));
+    }
+
+    #[test]
+    fn rejects_unknown_fields() {
+        let yaml = yaml("p1").replace("jiraLabels:", "jiraLabel:");
+        let err = Config::parse(&yaml).expect_err("unknown field should fail");
+        assert!(err.to_string().contains("jiraLabel"), "unexpected: {err}");
+    }
+
+    #[test]
+    fn rejects_missing_required_field() {
+        let yaml = "projects:\n  - id: p1\n    name: P1\n    type: charm\n";
+        assert!(Config::parse(yaml).is_err());
+    }
+
+    #[test]
+    fn load_missing_file() {
+        let err = Config::load(Path::new("/nonexistent/projects.yaml")).expect_err("missing file");
+        assert!(err.to_string().contains("read /nonexistent/projects.yaml"));
+    }
+}
