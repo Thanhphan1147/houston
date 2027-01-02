@@ -63,10 +63,8 @@ Unknown fields are rejected so typos do not go unnoticed.
 ```
 src/main.rs      CLI (--config, --help, --version)
 src/lib.rs       library crate root (config + report modules)
-src/config.rs    projects.yaml types, loading and parsing (serde + serde_yaml_ng, thiserror errors)
-src/report.rs    project report rendering
-tests/config.rs  config parsing tests
-tests/report.rs  report rendering tests
+src/config.rs    projects.yaml types, loading and parsing + unit tests (inline #[cfg(test)] mod tests)
+src/report.rs    project report rendering + unit tests (inline #[cfg(test)] mod tests)
 tests/cli.rs     end-to-end CLI tests
 projects.example.yaml
 .github/workflows/ci.yml  CI: cargo fmt --check, cargo clippy, cargo test
@@ -82,6 +80,10 @@ cargo test
 
 CI (`.github/workflows/ci.yml`) runs the three commands above on every push to
 `main` and every pull request.
+
+Unit tests live inline in the modules they test (`#[cfg(test)] mod tests` in
+`src/config.rs` and `src/report.rs`); `tests/cli.rs` is the end-to-end test of
+the binary.
 
 Covers config parsing (defaults, all fields, unknown/missing fields, read
 errors), report rendering, and the CLI end to end (`--config`, default
